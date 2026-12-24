@@ -71,7 +71,7 @@ aside{background:var(--side);padding:18px 12px;border-right:1px solid var(--line
 .gl{font-size:12px;color:var(--mute);padding:10px 12px 2px;font-weight:600;display:flex;align-items:center;gap:7px}
 .gl b{width:8px;height:8px;border-radius:2px;background:var(--c)}
 .dim{opacity:.55}
-@media(max-width:800px){.app{grid-template-columns:1fr}.menu{display:block}aside{position:fixed;inset:66px 0 0 0;z-index:4;transform:translateX(-100%);transition:transform .2s;width:min(300px,85vw);overflow:auto;box-shadow:0 10px 40px #0003}aside.open{transform:none}.groups{margin-left:0;width:100%}.groups button{flex:1;justify-content:center;padding:8px 6px}}
+@media(max-width:800px){.app{grid-template-columns:1fr}.menu{display:block}aside{position:fixed;inset:66px 0 0 0;z-index:4;transform:translateX(-100%);transition:transform .2s;width:min(300px,85vw);overflow:auto;box-shadow:0 10px 40px #0003}aside.open{transform:none}.groups{margin-left:0;width:100%}.groups button{flex:1;justify-content:center;padding:8px 4px;font-size:14px;gap:5px}.groups button span{display:none}.head .sub{flex-basis:100%}}
 </style>
 <div class="app">
 <aside id="side">
@@ -303,19 +303,19 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const today=()=>ds(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
-let tasks={},projects={},mode='local',db=null,uidUser=null;
+let loaded=false,tasks={},projects={},mode='local',db=null,uidUser=null;
 let ui={group:'alles',view:'vandaag'};
 try{Object.assign(ui,JSON.parse(localStorage.getItem('klaar-ui')||'{}'))}catch(e){}
 const saveUi=()=>{try{localStorage.setItem('klaar-ui',JSON.stringify(ui))}catch(e){}};
 
 /* ---------- opslag: Supabase (gratis) + kopie op dit apparaat ---------- */
 /* Vul hier je eigen Supabase-gegevens in (zie LEESMIJ.md) */
-const SB_URL='PLAK_HIER_JE_PROJECT_URL';
-const SB_KEY='PLAK_HIER_JE_ANON_PUBLIC_KEY';
+const SB_URL='https://mfnpmekddvudbtkhmiwf.supabase.co';
+const SB_KEY='sb_publishable_Sc8EIDPReA6Gn4e504bPPA_8mfHysfv';
 const LK='klaar-data';
 const cfg=/^https:\/\//.test(SB_URL)&&SB_KEY.length>20;
 let sb=null,synced=false;
-function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LK)||'{}');tasks=d.tasks||{};projects=d.projects||{}}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LK)||'{}');tasks=d.tasks||{};projects=d.projects||{}}catch(e){};loaded=true}
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({tasks,projects}))}catch(e){}}
 function err(e){$('sync').textContent='Opslaan mislukt, probeer opnieuw';console.error(e)}
 const ok=()=>{$('sync').textContent='Opgeslagen'};
@@ -537,7 +537,8 @@ function render(){
   // inhoud
   let title='',sub='',html='',act='';
   const gName=ui.group==='alles'?'alle groepen':GN[ui.group];
-  if(ui.view.startsWith('p:')&&!projects[ui.view.slice(2)])ui.view='vandaag';
+  let keepView=null;
+  if(ui.view.startsWith('p:')&&!projects[ui.view.slice(2)]){if(loaded)ui.view='vandaag';else{keepView=ui.view;ui.view='vandaag'}}
   if(ui.view==='vandaag'){
     title='Vandaag';const d=new Date();sub=`${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} · ${gName} · sleep ⠿ om de volgorde te wijzigen`;
     const late=dayOrder(o.filter(t=>t.due&&t.due<T)),td=dayOrder(o.filter(t=>t.due===T));
@@ -576,6 +577,7 @@ function render(){
   if(hadF)focusSub();
   bindAct();renderQ();
   if(cur&&$('dlg').classList.contains('on'))eSubs();
+  if(keepView)ui.view=keepView;
 }
 
 /* ---------- acties ---------- */
@@ -733,7 +735,7 @@ $('eDel').onclick=()=>{const b=$('eDel');if(!b.dataset.s){b.dataset.s=1;b.textCo
 let dMode='exp';
 function dOpen(m){dMode=m;$('dDlg').classList.add('on');
   if(m==='exp'){$('dTitle').textContent='Gegevens exporteren';$('dText').textContent='Al je taken en projecten als tekst. Kopieer dit en plak het in een andere versie van Go fix via Importeren.';$('dArea').value=JSON.stringify({tasks,projects});$('dGo').textContent='Kopiëren';$('dArea').select()}
-  else{$('dTitle').textContent='Gegevens importeren';$('dText').textContent='SB_URL='https://abcdefgh.supabase.co'; const SB_KEY='eyJhbGciOi...';$('dArea').value='';$('dGo').textContent='Importeren';$('dArea').focus()}}
+  else{$('dTitle').textContent='Gegevens importeren';$('dText').textContent='Plak hier de geëxporteerde tekst. Bestaande taken blijven staan; taken met dezelfde id worden bijgewerkt.';$('dArea').value='';$('dGo').textContent='Importeren';$('dArea').focus()}}
 const dClose=()=>$('dDlg').classList.remove('on');
 $('expB').onclick=()=>dOpen('exp');$('impB').onclick=()=>dOpen('imp');$('dClose').onclick=dClose;
 $('dDlg').onclick=e=>{if(e.target===$('dDlg'))dClose()};
