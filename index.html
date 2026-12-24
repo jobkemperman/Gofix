@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Go fix">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Go fix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000000;--side:#0e0e10;--ink:#ffffff;--mute:#a3a3ad;--line:#26262c;--acc:#6ea8ff;--on:#000000;--mist:#162338;--card:#141417;
+--werk:#4d8dff;--prive:#34d27a;--stichting:#ffd43b;--frog:#34d27a;--p1:#ff5a5f;--p2:#ff9f40;--p3:#4d8dff;--p4:#8a8a94}
+:root[data-theme]{color-scheme:dark}
+::placeholder{color:var(--mute);opacity:.85}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.05}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-top:max(12px,env(safe-area-inset-top))!important;padding-left:max(20px,env(safe-area-inset-left))!important;padding-right:max(20px,env(safe-area-inset-right))!important;display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
+.brand{font-family:"Space Grotesk";font-weight:700;font-size:22px;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:22px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:var(--on);font-style:normal;font-size:14px}
+.menu{display:none;border:0;background:none;width:44px;height:44px;border-radius:10px;font-size:22px}
+.groups{display:flex;gap:6px;background:var(--side);padding:4px;border-radius:999px;margin-left:auto;flex-wrap:wrap}
+.groups button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:7px;min-height:40px}
+.groups button b{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.groups button span{font-size:12px;color:var(--mute);font-weight:500}
+.groups button[aria-pressed=true]{background:var(--c);color:var(--on)}
+.groups button[aria-pressed=true] b{background:#fff}
+.groups button[aria-pressed=true] span{color:var(--on)fffcc}
+.sync{font-size:12px;color:var(--mute)}
+</style>
+<header class="top">
+  <button class="menu" id="menuBtn" aria-label="Menu">☰</button>
+  <div class="brand"><i>✓</i>Go fix</div>
+  <span class="sync" id="sync">Laden…</span>
+  <nav class="groups" id="groups" aria-label="Groepen"></nav>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 66px)}
+aside{background:var(--side);padding:18px 12px;border-right:1px solid var(--line)}
+.nav{list-style:none;margin:0 0 22px;padding:0}
+.nav button{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:9px 12px;border-radius:10px;text-align:left;min-height:42px;font-weight:500}
+.nav button:hover{background:var(--line)}
+.nav button[aria-current=true]{background:var(--mist);color:var(--ink);font-weight:600}
+.nav .ic{width:20px;text-align:center;color:var(--mute)}
+.nav .n{margin-left:auto;font-size:13px;color:var(--mute)}
+.nav .dot{width:10px;height:10px;border-radius:50%;background:var(--c);margin:0 5px}
+.sh{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:var(--mute);padding:0 12px 6px}
+.sh button{border:0;background:none;font-size:20px;width:32px;height:32px;border-radius:8px;color:var(--mute)}
+.sh button:hover{background:var(--line)}
+.newp{display:none;padding:4px 8px 12px;gap:6px;flex-direction:column}
+.newp.on{display:flex}
+.newp input,.newp select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+.gl{font-size:12px;color:var(--mute);padding:10px 12px 2px;font-weight:600;display:flex;align-items:center;gap:7px}
+.gl b{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.dim{opacity:.55}
+@media(max-width:800px){.app{grid-template-columns:1fr}.menu{display:block}aside{position:fixed;inset:66px 0 0 0;z-index:4;transform:translateX(-100%);transition:transform .2s;width:min(300px,85vw);overflow:auto;box-shadow:0 10px 40px #0003}aside.open{transform:none}.groups{margin-left:0;width:100%}.groups button{flex:1;justify-content:center;padding:8px 4px;font-size:14px;gap:5px}.groups button span{display:none}.head .sub{flex-basis:100%}}
+</style>
+<div class="app">
+<aside id="side">
+  <ul class="nav" id="views"></ul>
+  <div class="sh"><span>Projecten</span><button id="addP" aria-label="Project toevoegen">+</button></div>
+  <form class="newp" id="newP">
+    <input id="pName" placeholder="Naam van project" autocomplete="off">
+    <select id="pGroup" aria-label="Groep"></select>
+  </form>
+  <ul class="nav" id="projects"></ul>
+  <div class="sfoot"><button class="ghost" id="expB">Gegevens exporteren</button><button class="ghost" id="impB">Importeren</button><span id="acctSlot"></span></div>
+</aside>
+
+<style>
+main{padding:28px clamp(16px,4vw,56px) 80px;max-width:900px;width:100%}
+.head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.head h1{font-size:clamp(32px,5vw,46px);font-weight:700}
+.head .sub{color:var(--mute);font-size:15px;padding-bottom:4px}
+.head .act{margin-left:auto;display:flex;gap:8px}
+.ghost{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:40px;font-size:14px}
+.ghost.warn{color:var(--p1);border-color:var(--p1)}
+.quick{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px;margin-bottom:24px;position:relative}
+.quick:focus-within{border-color:var(--acc)}
+.qtop{display:flex;gap:8px;align-items:center;padding-left:8px}
+.qtop input{flex:1;border:0;background:none;font-size:16px;padding:8px 0;outline:0}
+.qtop>button{border:0;background:var(--acc);color:var(--on);border-radius:10px;padding:0 16px;min-height:40px;font-weight:600}
+.qbar{display:flex;flex-wrap:wrap;gap:8px;padding:8px 4px 2px;border-top:1px solid var(--line);margin-top:6px;align-items:center}
+.qbar input,.qbar select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 8px;font-size:16px;min-height:38px;max-width:100%}
+.qd{display:flex;align-items:center;gap:2px}
+.seg{display:flex;background:var(--side);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:7px;padding:4px 10px;min-height:34px;font-size:14px;font-weight:600;color:var(--mute)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--c);color:var(--on)}
+.mini{border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;min-height:34px;padding:0 6px;border-radius:7px}
+.mini:hover{background:var(--mist)}
+.ac{position:absolute;left:6px;right:6px;top:54px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0003;z-index:6;display:none;max-height:300px;overflow:auto;padding:4px}
+.ac.on{display:block}
+.ac div{padding:10px 12px;border-radius:8px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.ac div[aria-selected=true]{background:var(--mist)}
+.ac b{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.ac small{margin-left:auto;color:var(--mute);font-size:12px}
+.ac .new{color:var(--acc);font-weight:600}
+.ac .lbl{font-size:12px;color:var(--mute);padding:6px 12px 2px;cursor:default}
+.hint{font-size:13px;color:var(--mute);margin:0 0 22px 4px}
+.hint code{background:var(--side);padding:1px 5px;border-radius:4px;font-size:12px}
+</style>
+<main>
+  <div class="head">
+    <h1 id="title">Vandaag</h1><span class="sub" id="sub"></span>
+    <div class="act" id="act"></div>
+  </div>
+  <form class="quick" id="quick">
+    <div class="qtop">
+      <input id="qInput" placeholder="Nieuwe taak… typ # voor een project" autocomplete="off" aria-label="Nieuwe taak" role="combobox" aria-controls="ac" aria-expanded="false">
+      <button>Toevoegen</button>
+    </div>
+    <div class="ac" id="ac" role="listbox"></div>
+    <div class="qbar">
+      <div class="qd"><button type="button" class="mini" data-qd="0">Vandaag</button><button type="button" class="mini" data-qd="1">Morgen</button><input type="date" id="qDue" aria-label="Datum"></div>
+      <div class="seg" id="qGroup" aria-label="Groep"></div>
+      <div class="seg" id="qPrio" aria-label="Prioriteit"></div>
+      <select id="qProj" aria-label="Project"></select>
+    </div>
+  </form>
+
+<style>
+.sec{margin-bottom:26px}
+.sec h3{font-size:17px;padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.sec h3 small{font-family:Inter;font-size:13px;color:var(--mute);font-weight:500}
+.sec h3.over{color:var(--p1)}
+.sec h3 b{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.list{list-style:none;margin:0;padding:0}
+.item{border-bottom:1px solid var(--line)}
+.frog{vertical-align:-3px;flex:none}.tt .frog,.st .frog{margin-right:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.seg button .frog,.prio button .frog{display:block;margin:auto}
+.seg button[data-qp="0"][aria-pressed=true],.seg button[data-sfp="0"][aria-pressed=true]{background:#1d4d33;box-shadow:inset 0 0 0 2px var(--frog)}
+.prio button[data-p="0"][aria-pressed=true]{background:#1d4d33}
+.grip{flex:none;border:0;background:none;color:var(--mute);width:22px;height:26px;cursor:grab;touch-action:none;font-size:17px;line-height:1;padding:0;opacity:.45;border-radius:6px}
+.task:hover .grip,.grip:focus-visible{opacity:1}
+.item.dragging{background:var(--card);box-shadow:0 10px 28px #0003;border-radius:10px;position:relative;z-index:2}
+.item.dragging .task,.item.dragging .grip{cursor:grabbing}
+body.drag{user-select:none;-webkit-user-select:none}
+.task{display:flex;gap:10px;align-items:flex-start;padding:11px 4px;cursor:pointer}
+.task:hover{background:var(--side)}
+.sub{margin-left:34px}
+.sub .item{border-bottom:0;border-top:1px dashed var(--line)}
+.sub .task{padding:8px 4px}
+.car{flex:none;width:22px;height:26px;border:0;background:none;color:var(--mute);padding:0;font-size:13px}
+.ad{flex:none;border:0;background:none;width:34px;height:30px;border-radius:8px;color:var(--mute);font-size:13px;font-weight:600;opacity:.6;white-space:nowrap;width:auto;padding:0 8px}
+.task:hover .ad,.ad:focus-visible{opacity:1;background:var(--mist);color:var(--acc)}
+.subform{margin:2px 0 12px 34px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--side);padding:8px;border-radius:12px}
+.subform input{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:16px;min-height:38px}
+.subform #sfTitle{flex:1 1 220px}
+.subform .go{border:0;background:var(--acc);color:var(--on);border-radius:8px;padding:0 14px;min-height:38px;font-weight:600}
+.chk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--pc);background:color-mix(in srgb,var(--pc) 10%,transparent);margin-top:1px;display:grid;place-items:center;padding:0;color:transparent;font-size:13px;position:relative}
+.chk::after{content:"";position:absolute;inset:-10px}
+.chk:hover,.task.done .chk{background:var(--pc);color:var(--on)}
+.tb{flex:1}
+.tt{font-size:16px;overflow-wrap:anywhere}
+.task.done .tt{text-decoration:line-through;color:var(--mute)}
+.tn{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin-top:1px}
+.meta{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:3px}
+.meta .d.late{color:var(--p1)}.meta .d.today{color:var(--acc);font-weight:600}
+.meta .g{display:flex;align-items:center;gap:5px}
+.meta .g b{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.grp{margin-bottom:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;border-top:4px solid var(--c)}
+.gh{width:100%;display:flex;align-items:center;gap:9px;border:0;background:var(--side);padding:12px 14px;font-family:"Space Grotesk";font-weight:700;font-size:19px;text-align:left;min-height:50px}
+.gh b{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.gh small,.tog small{margin-left:auto;font-family:Inter;font-size:13px;color:var(--mute);font-weight:500}
+.cv{width:16px;color:var(--mute);font-size:13px}
+.pj{padding:2px 14px 6px;border-top:1px solid var(--line)}
+.ph{display:flex;align-items:center;gap:4px}
+.tog{flex:1;display:flex;align-items:center;gap:7px;border:0;background:none;padding:10px 0;font-weight:600;font-size:16px;text-align:left;min-height:44px}
+.hash{color:var(--c);font-weight:700}
+.tog small{margin-left:6px}
+.pj .list{margin-left:22px}
+.none{color:var(--mute);font-size:14px;margin:2px 0 10px 23px}
+.grp>.none{margin:12px 16px}
+.empty{text-align:center;padding:50px 20px;color:var(--mute)}
+.empty .big{font-family:"Space Grotesk";font-size:64px;color:var(--acc);line-height:1}
+.empty p{margin:8px auto;max-width:42ch}
+.mark{font-size:12px;color:var(--mute);margin-top:30px}
+</style>
+  <div id="list"></div>
+</main>
+</div>
+
+<style>
+.dlg{position:fixed;inset:0;background:#0007;display:none;place-items:center;z-index:20;padding:16px}
+.dlg.on{display:grid}
+.box{background:var(--card);border-radius:16px;width:min(560px,100%);padding:20px;box-shadow:0 20px 60px #0005;max-height:90vh;overflow:auto}
+.box input,.box textarea,.box select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.box #eTitle{font-size:20px;font-weight:600;border:0;padding:6px 0;background:none}
+.box textarea{min-height:80px;resize:vertical;margin-bottom:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.row label{font-size:12px;color:var(--mute);font-weight:600;display:grid;gap:4px}
+.prio{display:flex;gap:6px;margin-bottom:16px}
+.prio button{flex:1;border:2px solid var(--pc);background:none;border-radius:10px;min-height:40px;font-weight:600;color:var(--pc)}
+.prio button[aria-pressed=true]{background:var(--pc);color:var(--on)}
+.foot{display:flex;gap:8px;justify-content:space-between}
+.save{border:0;background:var(--acc);color:var(--on);border-radius:10px;padding:0 20px;min-height:44px;font-weight:600}
+.eparent:empty{display:none}
+.eparent{margin-bottom:4px}
+.esubs{border-top:1px solid var(--line);padding-top:12px;margin-bottom:16px}
+.esubs h4{margin:0 0 6px;font-size:14px}.esubs h4 small{color:var(--mute);font-weight:500}
+.elist{list-style:none;margin:0 0 8px;padding:0}
+.elist li{display:flex;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px dashed var(--line);cursor:pointer;font-size:15px}
+.elist li:hover{background:var(--side)}
+.elist .st{flex:1;overflow-wrap:anywhere}
+.elist li.done .st{text-decoration:line-through;color:var(--mute)}
+.elist li.done .chk{background:var(--pc);color:var(--on)}
+.elist .d{font-size:13px;color:var(--mute)}.elist .d.late{color:var(--p1)}.elist .d.today{color:var(--acc)}
+.esadd{display:flex;flex-wrap:wrap;gap:8px}
+.box .esadd input,.box .esadd select{width:auto;padding:7px 10px}
+.box .esadd #esTitle{flex:1 1 200px}
+.sfoot{border-top:1px solid var(--line);margin-top:18px;padding:14px 4px 0;display:flex;flex-wrap:wrap;gap:6px}
+.sfoot .ghost{font-size:13px;min-height:36px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:30;font-size:14px}
+.toast.on{display:flex}
+.toast button{border:0;background:none;color:var(--acc);font-weight:700;min-height:36px}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-label="Taak bewerken">
+  <form class="box" id="eForm">
+    <div class="eparent" id="eParent"></div>
+    <input id="eTitle" aria-label="Titel" autocomplete="off">
+    <textarea id="eNotes" placeholder="Notities"></textarea>
+    <div class="row">
+      <label>Groep<select id="eGroup"></select></label>
+      <label>Project<select id="eProj"></select></label>
+      <label>Datum<input type="date" id="eDue"></label>
+    </div>
+    <div class="prio" id="ePrio"></div>
+    <div class="esubs" id="eSubs">
+      <h4>Subtaken <small id="eSubN"></small></h4>
+      <ul class="elist" id="eSubList"></ul>
+      <div class="esadd">
+        <input id="esTitle" placeholder="Subtaak toevoegen" autocomplete="off" aria-label="Nieuwe subtaak">
+        <input type="date" id="esDue" aria-label="Datum subtaak">
+        <select id="esPrio" aria-label="Prioriteit subtaak"><option value="0">Kikker</option><option value="1">P1</option><option value="2">P2</option><option value="3">P3</option><option value="4" selected>P4</option></select>
+        <button type="button" class="ghost" id="esAdd">Toevoegen</button>
+      </div>
+    </div>
+    <div class="foot">
+      <button type="button" class="ghost warn" id="eDel">Verwijderen</button>
+      <span style="display:flex;gap:8px"><button type="button" class="ghost" id="eCancel">Annuleren</button><button class="save">Opslaan</button></span>
+    </div>
+  </form>
+</div>
+<div class="dlg" id="dDlg" role="dialog" aria-modal="true" aria-label="Gegevens">
+  <form class="box" id="dForm">
+    <h3 id="dTitle" style="margin-bottom:8px">Gegevens</h3>
+    <p id="dText" style="color:var(--mute);font-size:14px;margin:0 0 10px"></p>
+    <textarea id="dArea" style="min-height:180px;font:13px/1.4 ui-monospace,Menlo,monospace" spellcheck="false" aria-label="Gegevens als tekst"></textarea>
+    <div class="foot"><button type="button" class="ghost" id="dClose">Sluiten</button><button class="save" id="dGo">Kopiëren</button></div>
+  </form>
+</div>
+<div class="dlg" id="login" role="dialog" aria-modal="true" aria-label="Inloggen">
+  <form class="box" id="lForm">
+    <h3 style="font-size:28px;margin-bottom:6px">Welkom bij Go fix</h3>
+    <p style="color:var(--mute);margin:0 0 16px;font-size:15px">Log in om je taken op al je apparaten te zien.</p>
+    <div style="display:grid;gap:10px;margin-bottom:14px">
+      <input type="email" id="lEmail" placeholder="E-mailadres" autocomplete="email" aria-label="E-mailadres">
+      <input type="password" id="lPass" placeholder="Wachtwoord" autocomplete="current-password" aria-label="Wachtwoord">
+    </div>
+    <div class="foot"><button type="button" class="ghost" id="lSign">Account maken</button><button class="save">Inloggen</button></div>
+    <p id="lMsg" style="color:var(--acc);font-size:14px;min-height:20px;margin:12px 0 0" role="status"></p>
+    <button type="button" class="mini" id="lLocal" style="padding:0">Zonder account verder, alleen op dit apparaat</button>
+  </form>
+</div>
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Ongedaan maken</button></div>
+
+<script>
+{
+const GROUPS=[{id:'werk',n:'Werk'},{id:'prive',n:'Privé'},{id:'stichting',n:'Stichting'}];
+const GN=Object.fromEntries(GROUPS.map(g=>[g.id,g.n]));
+const PRIO={0:'var(--frog)',1:'var(--p1)',2:'var(--p2)',3:'var(--p3)',4:'var(--p4)'};
+const FROG=`<svg class="frog" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="7.5" cy="7" r="3.6" fill="#34d27a"/><circle cx="16.5" cy="7" r="3.6" fill="#34d27a"/><ellipse cx="12" cy="14" rx="9.5" ry="7" fill="#34d27a"/><circle cx="7.5" cy="6.8" r="2" fill="#fff"/><circle cx="16.5" cy="6.8" r="2" fill="#fff"/><circle cx="7.9" cy="7.1" r="1" fill="#000"/><circle cx="16.1" cy="7.1" r="1" fill="#000"/><path d="M7 15.5q5 3.5 10 0" stroke="#0b5a30" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="5.5" cy="13" r="1" fill="#ff8fa3" opacity=".7"/><circle cx="18.5" cy="13" r="1" fill="#ff8fa3" opacity=".7"/></svg>`;
+const PL=n=>n===0?FROG+'<span class="sr">Kikker</span>':'P'+n;
+const DAYS=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+const MON=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>ds(new Date());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let loaded=false,tasks={},projects={},mode='local',db=null,uidUser=null;
+let ui={group:'alles',view:'vandaag'};
+try{Object.assign(ui,JSON.parse(localStorage.getItem('klaar-ui')||'{}'))}catch(e){}
+const saveUi=()=>{try{localStorage.setItem('klaar-ui',JSON.stringify(ui))}catch(e){}};
+
+/* ---------- opslag: Supabase (gratis) + kopie op dit apparaat ---------- */
+/* Vul hier je eigen Supabase-gegevens in (zie LEESMIJ.md) */
+const SB_URL='https://mfnpmekddvudbtkhmiwf.supabase.co';
+const SB_KEY='sb_publishable_Sc8EIDPReA6Gn4e504bPPA_8mfHysfv';
+const LK='klaar-data';
+const cfg=/^https:\/\//.test(SB_URL)&&SB_KEY.length>20;
+let sb=null,synced=false;
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LK)||'{}');tasks=d.tasks||{};projects=d.projects||{}}catch(e){};loaded=true}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({tasks,projects}))}catch(e){}}
+function err(e){$('sync').textContent='Opslaan mislukt, probeer opnieuw';console.error(e)}
+const ok=()=>{$('sync').textContent='Opgeslagen'};
+const up=(tb,o)=>sb.from(tb).upsert({id:o.id,data:o}).then(r=>r.error?err(r.error):ok());
+const rm=(tb,id)=>sb.from(tb).delete().eq('id',id).then(r=>r.error?err(r.error):ok());
+function putTask(t){tasks[t.id]=t;render();saveLocal();if(mode==='sb')up('tasks',t)}
+function delTask(id){delete tasks[id];render();saveLocal();if(mode==='sb')rm('tasks',id)}
+function putProj(p){projects[p.id]=p;render();saveLocal();if(mode==='sb')up('projects',p)}
+function delProj(id){delete projects[id];render();saveLocal();if(mode==='sb')rm('projects',id)}
+
+async function pull(first){
+  if(mode!=='sb')return;
+  const [a,b]=await Promise.all([sb.from('tasks').select('id,data'),sb.from('projects').select('id,data')]);
+  if(a.error||b.error){$('sync').textContent='Offline, wijzigingen staan op dit apparaat';return}
+  if(first&&!a.data.length&&!b.data.length&&(Object.keys(tasks).length||Object.keys(projects).length)){
+    /* eerste keer inloggen: wat al op dit apparaat stond gaat mee naar de cloud */
+    Object.values(projects).forEach(p=>up('projects',p));Object.values(tasks).forEach(t=>up('tasks',t));return}
+  tasks=Object.fromEntries(a.data.map(r=>[r.id,{...r.data,id:r.id}]));
+  projects=Object.fromEntries(b.data.map(r=>[r.id,{...r.data,id:r.id}]));
+  saveLocal();$('sync').textContent='Gesynchroniseerd';render();
+}
+function showLogin(msg){$('login').classList.add('on');$('lMsg').textContent=msg||'';$('lEmail').focus()}
+function startSync(){
+  mode='sb';$('login').classList.remove('on');
+  $('acctSlot').innerHTML='<button class="ghost" id="outB">Uitloggen</button>';
+  $('outB').onclick=async()=>{await sb.auth.signOut();try{localStorage.removeItem(LK)}catch(e){}tasks={};projects={};mode='local';$('acctSlot').innerHTML='';render();showLogin()};
+  pull(true);
+  if(!synced){synced=true;
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+    addEventListener('focus',()=>pull());
+    setInterval(()=>{if(!document.hidden)pull()},30000)}
+}
+const NL=m=>/Invalid login/i.test(m)?'E-mailadres of wachtwoord klopt niet.':/not confirmed/i.test(m)?'Bevestig eerst je account via de link in je mail.':/at least/i.test(m)?'Kies een wachtwoord van minstens 6 tekens.':/registered/i.test(m)?'Dit e-mailadres heeft al een account. Log in.':m;
+$('lForm').onsubmit=async e=>{e.preventDefault();$('lMsg').textContent='Even geduld…';
+  const {error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});
+  if(error){$('lMsg').textContent=NL(error.message);return}
+  $('lPass').value='';startSync()};
+$('lSign').onclick=async()=>{const email=$('lEmail').value.trim(),password=$('lPass').value;
+  if(!email||!password){$('lMsg').textContent='Vul een e-mailadres en een wachtwoord in.';return}
+  $('lMsg').textContent='Account maken…';
+  const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});
+  if(error){$('lMsg').textContent=NL(error.message);return}
+  if(data.session){$('lPass').value='';startSync()}else $('lMsg').textContent='Gelukt! Klik op de bevestigingslink in je mail en log daarna hier in.'};
+$('lLocal').onclick=()=>{$('login').classList.remove('on');$('sync').textContent='Alleen op dit apparaat'};
+
+async function boot(){
+  loadLocal();render();
+  if(!cfg||!window.supabase){$('sync').textContent=cfg?'Geen verbinding, werkt op dit apparaat':'Alleen op dit apparaat (nog niet gekoppeld)';return}
+  sb=supabase.createClient(SB_URL,SB_KEY);
+  const {data:{session}}=await sb.auth.getSession();
+  if(session)startSync();else showLogin();
+  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'&&ses&&mode!=='sb')startSync()});
+}
+
+/* ---------- helpers ---------- */
+const inGroup=t=>ui.group==='alles'||t.group===ui.group;
+const open=()=>Object.values(tasks).filter(t=>!t.done&&inGroup(t));
+const projList=()=>Object.values(projects).filter(p=>ui.group==='alles'||p.group===ui.group).sort((a,b)=>a.group.localeCompare(b.group)||a.name.localeCompare(b.name));
+const sortT=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.prio-b.prio||a.created-b.created;
+function dateLabel(s){
+  const t=today(),tm=ds(addD(new Date(),1));
+  if(s===t)return['Vandaag','today'];if(s===tm)return['Morgen',''];
+  const d=pd(s),diff=Math.round((d-pd(t))/864e5);
+  if(diff<0)return[`${d.getDate()} ${MON[d.getMonth()]}`,'late'];
+  if(diff<7)return[DAYS[d.getDay()][0].toUpperCase()+DAYS[d.getDay()].slice(1),''];
+  return[`${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}`,''];
+}
+
+/* ---------- snel invoeren ---------- */
+/* getypte woorden gaan voor; anders gelden de knoppen onder het invoerveld */
+function parse(str){
+  let s=' '+str+' ',due='',prio=null,group=null,project='',newProj='';const tok={};
+  const now=new Date();
+  s=s.replace(/\s[pP]([0-4])(?=\s)/,(m,n)=>{prio=+n;tok.prio=m.trim();return' '});
+  if(prio==null)s=s.replace(/\s(kikker|frog)(?=\s)/i,m=>{prio=0;tok.prio=m.trim();return' '});
+  s=s.replace(/\s\+(werk|priv[eé]|stichting)(?=\s)/i,(m,g)=>{group=g.toLowerCase().replace('é','e');tok.group=m.trim();return' '});
+  s=s.replace(/\s#(\S+)(?=\s)/,(m,n)=>{const p=Object.values(projects).find(p=>p.name.toLowerCase().replace(/\s+/g,'')===n.toLowerCase());if(p){project=p.id;if(!group)group=p.group;tok.project=m.trim();return' '}newProj=n;tok.project=m.trim();return' '});
+  const rules=[[/\s(vandaag)(?=\s)/i,()=>now],[/\s(overmorgen)(?=\s)/i,()=>addD(now,2)],[/\s(morgen)(?=\s)/i,()=>addD(now,1)],[/\s(volgende week)(?=\s)/i,()=>addD(now,7)],
+    [/\s(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)(?=\s)/i,m=>{const w=DAYS.indexOf(m[1].toLowerCase());let n=(w-now.getDay()+7)%7||7;return addD(now,n)}],
+    [/\s(\d{1,2})[-\/](\d{1,2})(?:[-\/](\d{2,4}))?(?=\s)/,m=>{let y=m[3]?+m[3]:now.getFullYear();if(y<100)y+=2000;let d=new Date(y,m[2]-1,+m[1]);if(!m[3]&&d<pd(today()))d.setFullYear(y+1);return d}]];
+  for(const[re,f]of rules){const m=s.match(re);if(m){due=ds(f(m));tok.due=m[0].trim();s=s.replace(m[0],' ');break}}
+  return{title:s.trim().replace(/\s+/g,' '),due,prio,group,project,newProj,tok};
+}
+
+/* ---------- invoerbalk: datum · groep · prio · project ---------- */
+const qs={due:'',group:'alles',prio:4,project:'',fb:'werk'};
+function qReset(keepGroup){
+  qs.due=ui.view==='vandaag'?today():'';qs.prio=4;
+  const pv=ui.view.startsWith('p:')?projects[ui.view.slice(2)]:null;
+  qs.project=pv?pv.id:'';
+  if(pv)qs.group=pv.group;else if(ui.group!=='alles')qs.group=ui.group;else if(!keepGroup)qs.group='alles';
+}
+function eff(){
+  const p=parse($('qInput').value);
+  const e={due:p.due||qs.due,prio:p.prio??qs.prio,project:p.project||(p.newProj?'':qs.project),group:p.group||qs.group,title:p.title,tok:p.tok,newProj:p.project?'':p.newProj};
+  e.qg=e.group;
+  if(!p.group&&e.project&&projects[e.project])e.group=projects[e.project].group;
+  if(e.group==='alles')e.group=qs.fb||'werk';
+  return e;
+}
+function stripTok(k){const t=eff().tok[k];if(t){const i=$('qInput');i.value=(' '+i.value+' ').replace(' '+t+' ',' ').replace(/\s+/g,' ').trim()+' '}}
+function renderQ(){
+  const e=eff();
+  $('qDue').value=e.due;
+  $('qGroup').innerHTML=[{id:'alles',n:'Alles'},...GROUPS].map(g=>`<button type="button" data-qg="${g.id}" style="--c:${g.id==='alles'?'var(--ink)':'var(--'+g.id+')'}" aria-pressed="${e.qg===g.id}">${g.n}</button>`).join('');
+  $('qPrio').innerHTML=[0,1,2,3,4].map(n=>`<button type="button" data-qp="${n}" style="--c:${PRIO[n]}" aria-pressed="${e.prio===n}" title="${n?'Prioriteit '+n:'Kikker: je belangrijkste taak, doe hem als eerste'}">${PL(n)}</button>`).join('');
+  const byName=(a,b)=>a.name.localeCompare(b.name),nw=e.newProj?`<option value="" selected>+ Nieuw project: ${esc(e.newProj)}</option>`:'';
+  if(e.qg==='alles'){
+    $('qProj').innerHTML=nw+GROUPS.map(g=>`<optgroup label="${g.n}"><option value="in:${g.id}"${!e.newProj&&!e.project&&e.group===g.id?' selected':''}>${g.n} · zonder project</option>${Object.values(projects).filter(p=>p.group===g.id).sort(byName).map(p=>`<option value="${esc(p.id)}"${p.id===e.project?' selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')+`<option value="__new">+ Nieuw project…</option>`;
+    return;
+  }
+  const ps=Object.values(projects).filter(p=>p.group===e.group).sort(byName);
+  $('qProj').innerHTML=nw+`<option value=""${e.newProj?' disabled':''}>Inbox (geen project)</option>`+ps.map(p=>`<option value="${esc(p.id)}"${p.id===e.project?' selected':''}>${esc(p.name)}</option>`).join('')+`<option value="__new">+ Nieuw project…</option>`;
+}
+$('qGroup').onclick=e=>{const b=e.target.closest('[data-qg]');if(!b)return;stripTok('group');qs.group=b.dataset.qg;if(qs.project&&qs.group!=='alles'&&projects[qs.project]?.group!==qs.group)qs.project='';stripTok('project');renderQ()};
+$('qPrio').onclick=e=>{const b=e.target.closest('[data-qp]');if(!b)return;stripTok('prio');qs.prio=+b.dataset.qp;renderQ()};
+$('qDue').onchange=()=>{stripTok('due');qs.due=$('qDue').value;renderQ()};
+document.querySelector('.qd').addEventListener('click',e=>{const b=e.target.closest('[data-qd]');if(!b)return;stripTok('due');qs.due=ds(addD(new Date(),+b.dataset.qd));renderQ()});
+$('qProj').onchange=()=>{const v=$('qProj').value;stripTok('project');
+  if(v==='__new'){const i=$('qInput');i.value=i.value.replace(/\s*$/,i.value.trim()?' #':'#');i.focus();i.setSelectionRange(i.value.length,i.value.length);acUpdate();renderQ();return}
+  if(v.startsWith('in:')){qs.project='';qs.fb=v.slice(3)}else{qs.project=v;if(v&&projects[v]){qs.fb=projects[v].group;if(qs.group!=='alles')qs.group=projects[v].group}}renderQ()};
+
+/* ---------- # projectkeuze ---------- */
+let acItems=[],acIdx=0,acM=null;
+function acHide(){$('ac').classList.remove('on');$('qInput').setAttribute('aria-expanded','false');acItems=[];acM=null}
+function acUpdate(){
+  const el=$('qInput'),before=el.value.slice(0,el.selectionStart??el.value.length);
+  const m=before.match(/(?:^|\s)#([^\s#]*)$/);if(!m){acHide();return}
+  acM={q:m[1],end:before.length};const q=m[1].toLowerCase(),g=eff().group;
+  const ps=Object.values(projects).filter(p=>p.name.toLowerCase().includes(q)).sort((a,b)=>(a.group!==g)-(b.group!==g)||a.group.localeCompare(b.group)||a.name.localeCompare(b.name));
+  acItems=ps.map(p=>({p}));
+  if(q&&!ps.some(p=>p.name.toLowerCase()===q))acItems.push({name:m[1]});
+  acIdx=Math.min(acIdx,Math.max(acItems.length-1,0));
+  $('ac').innerHTML=acItems.length?acItems.map((it,i)=>it.p?`<div role="option" data-i="${i}" aria-selected="${i===acIdx}" style="--c:var(--${esc(it.p.group)})"><b></b>${esc(it.p.name)}<small>${esc(GN[it.p.group])}</small></div>`:`<div role="option" data-i="${i}" aria-selected="${i===acIdx}" class="new">+ Nieuw project “${esc(it.name)}” in ${esc(GN[g])}</div>`).join(''):`<div class="lbl">Nog geen projecten. Typ een naam om er een te maken.</div>`;
+  $('ac').classList.add('on');el.setAttribute('aria-expanded','true');
+}
+function acPick(i){
+  const it=acItems[i];if(!it||!acM)return;
+  const el=$('qInput'),v=el.value,start=acM.end-acM.q.length-1;
+  el.value=(v.slice(0,start)+v.slice(acM.end)).replace(/\s+/g,' ').replace(/^\s/,'');
+  if(it.p){qs.project=it.p.id;qs.fb=it.p.group;if(qs.group!=='alles')qs.group=it.p.group}
+  else{const p={id:uid(),name:it.name,group:eff().group};putProj(p);qs.project=p.id;qs.fb=p.group;if(qs.group!=='alles')qs.group=p.group}
+  acHide();renderQ();el.focus();
+}
+$('ac').addEventListener('pointerdown',e=>{const d=e.target.closest('[data-i]');if(d){e.preventDefault();acPick(+d.dataset.i)}});
+$('qInput').addEventListener('keydown',e=>{
+  if(!$('ac').classList.contains('on'))return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!acItems.length)return;acIdx=(acIdx+(e.key==='ArrowDown'?1:-1)+acItems.length)%acItems.length;acUpdate()}
+  else if((e.key==='Enter'||e.key==='Tab')&&acItems.length){e.preventDefault();acPick(acIdx)}
+  else if(e.key==='Escape'){e.stopPropagation();acHide()}
+});
+$('qInput').addEventListener('blur',()=>setTimeout(acHide,150));
+
+/* ---------- weergave ---------- */
+const kids=id=>Object.values(tasks).filter(c=>c.parent===id).sort(sortT);
+let subFor=null,subDraft={title:'',due:'',prio:4},col={};
+try{col=JSON.parse(localStorage.getItem('klaar-col')||'{}')}catch(e){}
+function subForm(t){
+  return `<form class="subform" data-sf="${esc(t.id)}"><input id="sfTitle" placeholder="Subtaak voor “${esc(t.title)}”" autocomplete="off" value="${esc(subDraft.title)}" aria-label="Nieuwe subtaak"><input type="date" id="sfDue" value="${esc(subDraft.due)}" aria-label="Datum subtaak"><div class="seg" id="sfPrio">${[0,1,2,3,4].map(n=>`<button type="button" data-sfp="${n}" style="--c:${PRIO[n]}" aria-pressed="${subDraft.prio===n}">${PL(n)}</button>`).join('')}</div><button class="go">Toevoegen</button><button type="button" class="mini" data-sfx>Klaar</button></form>`;
+}
+/* flat = los tonen (Vandaag/Komend/Voltooid), anders met subtaken eronder */
+function row(t,flat){
+  const m=[],ks=t.parent?[]:kids(t.id),kOpen=ks.filter(c=>!c.done);
+  if(t.due){const[l,c]=dateLabel(t.due);m.push(`<span class="d ${t.done?'':c}">${esc(l)}</span>`)}
+  if(flat&&t.parent&&tasks[t.parent])m.push(`<span>↳ ${esc(tasks[t.parent].title)}</span>`);
+  if(ks.length)m.push(`<span>☑ ${ks.length-kOpen.length}/${ks.length}</span>`);
+  if(!t.parent&&t.project&&projects[t.project]&&!ui.view.startsWith('p:')&&ui.view!=='inbox')m.push(`<span># ${esc(projects[t.project].name)}</span>`);
+  if(ui.group==='alles'&&ui.view!=='inbox'&&(!t.parent||flat))m.push(`<span class="g" style="--c:var(--${esc(t.group)})"><b></b>${esc(GN[t.group]||'')}</span>`);
+  const top=!flat&&!t.parent,shown=t.done?ks:kOpen;
+  const car=top?(ks.length?`<button class="car" data-car aria-label="${col[t.id]?'Subtaken tonen':'Subtaken verbergen'}">${col[t.id]?'▸':'▾'}</button>`:'<span class="car"></span>'):'';
+  const add=!t.parent&&!t.done?`<button class="ad" data-sub aria-label="Subtaak toevoegen">+ subtaak</button>`:'';
+  const grip=flat&&ui.view==='vandaag'&&!t.done?`<button class="grip" data-grip aria-label="Verslepen (of pijltjes omhoog/omlaag)">⠿</button>`:'';
+  return `<li class="item"><div class="task${t.done?' done':''}" data-id="${esc(t.id)}">${grip}${car}<button class="chk" style="--pc:${PRIO[t.prio]||PRIO[4]}" data-chk aria-label="${t.done?'Heropenen':'Afvinken'}">✓</button><div class="tb"><div class="tt">${t.prio===0&&!t.done?FROG:''}${esc(t.title)}</div>${t.notes?`<div class="tn">${esc(t.notes.split('\n')[0])}</div>`:''}${m.length?`<div class="meta">${m.join('')}</div>`:''}</div>${add}</div>${top&&!col[t.id]&&shown.length?`<ul class="list sub">${shown.map(c=>row(c)).join('')}</ul>`:''}${subFor===t.id&&!flat?subForm(t):''}</li>`;
+}
+const sec=(h,arr,cls='',c='',flat=false)=>arr.length?`<section class="sec"><h3 class="${cls}"${c?` style="--c:${c}"`:''}>${c?'<b></b>':''}${esc(h)} <small>${arr.length}</small></h3><ul class="list">${arr.map(t=>row(t,flat)).join('')}</ul></section>`:'';
+function inboxTree(o){
+  const gs=ui.group==='alles'?GROUPS:GROUPS.filter(g=>g.id===ui.group);
+  const car=k=>col[k]?'▸':'▾';
+  return gs.map(g=>{
+    const gt=o.filter(t=>t.group===g.id),ps=Object.values(projects).filter(p=>p.group===g.id).sort((a,b)=>a.name.localeCompare(b.name));
+    const loose=gt.filter(t=>!t.project&&!t.parent).sort(sortT);
+    const body=ps.map(p=>{
+      const pt=gt.filter(t=>t.project===p.id&&!t.parent).sort(sortT),k='p:'+p.id,n=gt.filter(t=>t.project===p.id).length;
+      return `<div class="pj"><div class="ph"><button class="tog" data-tog="${esc(k)}" aria-expanded="${!col[k]}"><span class="cv">${car(k)}</span><span class="hash">#</span>${esc(p.name)}<small>${n||''}</small></button><button class="mini" data-addp="${esc(p.id)}">+ taak</button><button class="mini" data-open="${esc(k)}">Openen</button></div>${col[k]?'':pt.length?`<ul class="list">${pt.map(t=>row(t)).join('')}</ul>`:'<p class="none">Nog geen taken</p>'}</div>`}).join('')
+      +(loose.length?`<div class="pj"><div class="ph"><button class="tog" data-tog="l:${g.id}" aria-expanded="${!col['l:'+g.id]}"><span class="cv">${car('l:'+g.id)}</span>Zonder project<small>${loose.length}</small></button></div>${col['l:'+g.id]?'':`<ul class="list">${loose.map(t=>row(t)).join('')}</ul>`}</div>`:'');
+    const k='g:'+g.id;
+    return `<section class="grp" style="--c:var(--${g.id})"><button class="gh" data-tog="${k}" aria-expanded="${!col[k]}"><span class="cv">${car(k)}</span><b></b>${g.n}<small>${gt.length} open · ${ps.length} project${ps.length===1?'':'en'}</small></button>${col[k]?'':body||'<p class="none">Nog niets in deze groep. Typ hierboven een taak met #projectnaam om te beginnen.</p>'}</section>`;
+  }).join('');
+}
+function emptyBox(t,p){return `<div class="empty"><div class="big">✓</div><p><strong>${t}</strong></p><p>${p}</p></div>`}
+function focusSub(){const i=$('sfTitle');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+
+/* Vandaag: standaard op prioriteit; een gesleepte volgorde geldt voor vandaag */
+function dayOrder(arr){
+  const T=today(),has=t=>t.dDay===T&&t.dOrder!=null;
+  const out=arr.filter(has).sort((a,b)=>a.dOrder-b.dOrder);
+  arr.filter(t=>!has(t)).sort((a,b)=>a.prio-b.prio||(a.created||0)-(b.created||0)).forEach(u=>{const i=out.findIndex(x=>x.prio>u.prio);i<0?out.push(u):out.splice(i,0,u)});
+  return out;
+}
+let drag=null,pendR=false;
+function render(){
+  if(drag){pendR=true;return}
+  const T=today(),o=open();
+  // groepen
+  $('groups').innerHTML=[{id:'alles',n:'Alles'},...GROUPS].map(g=>{const n=Object.values(tasks).filter(t=>!t.done&&(g.id==='alles'||t.group===g.id)).length;return `<button data-g="${g.id}" aria-pressed="${ui.group===g.id}" style="--c:${g.id==='alles'?'var(--ink)':'var(--'+g.id+')'}"><b></b>${g.n}<span>${n}</span></button>`}).join('');
+  // weergaven
+  const V=[['vandaag','◎','Vandaag',o.filter(t=>t.due&&t.due<=T).length],['komend','▤','Komend',o.filter(t=>t.due>T).length],['inbox','⇩','Inbox',o.filter(t=>!t.project).length],['alle','≡','Alle taken',o.length],['voltooid','✓','Voltooid','']];
+  $('views').innerHTML=V.map(([id,ic,n,c])=>`<li><button data-v="${id}" aria-current="${ui.view===id}"><span class="ic">${ic}</span>${n}<span class="n">${c||''}</span></button></li>`).join('');
+  // projecten: altijd allemaal, per groep
+  const all=Object.values(projects);
+  $('projects').innerHTML=GROUPS.map(g=>{
+    const ps=all.filter(p=>p.group===g.id).sort((a,b)=>a.name.localeCompare(b.name));if(!ps.length)return'';
+    const dim=ui.group!=='alles'&&ui.group!==g.id?' class="dim"':'';
+    return `<li class="gl${dim?' dim':''}" style="--c:var(--${g.id})"><b></b>${g.n}</li>`+ps.map(p=>`<li${dim}><button data-v="p:${esc(p.id)}" aria-current="${ui.view==='p:'+p.id}" style="--c:var(--${esc(p.group)})"><span class="dot"></span>${esc(p.name)}<span class="n">${Object.values(tasks).filter(t=>!t.done&&t.project===p.id).length||''}</span></button></li>`).join('');
+  }).join('')||`<li class="gl" style="font-weight:400">Nog geen projecten</li>`;
+  $('pGroup').innerHTML=GROUPS.map(g=>`<option value="${g.id}"${g.id===ui.group?' selected':''}>${g.n}</option>`).join('');
+  $('pGroup').style.display=ui.group==='alles'?'':'none';
+
+  // inhoud
+  let title='',sub='',html='',act='';
+  const gName=ui.group==='alles'?'alle groepen':GN[ui.group];
+  let keepView=null;
+  if(ui.view.startsWith('p:')&&!projects[ui.view.slice(2)]){if(loaded)ui.view='vandaag';else{keepView=ui.view;ui.view='vandaag'}}
+  if(ui.view==='vandaag'){
+    title='Vandaag';const d=new Date();sub=`${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} · ${gName} · sleep ⠿ om de volgorde te wijzigen`;
+    const late=dayOrder(o.filter(t=>t.due&&t.due<T)),td=dayOrder(o.filter(t=>t.due===T));
+    if(o.some(t=>t.due&&t.due<=T&&t.dDay===T&&t.dOrder!=null))act=`<button class="ghost" id="byPrio">Sorteer op prioriteit</button>`;
+    html=sec('Verlopen',late,'over','',true)+sec('Vandaag',td,'','',true);
+    if(!html)html=emptyBox('Niets meer voor vandaag','Geniet ervan, of plan iets in met bijvoorbeeld "Bellen met gemeente vandaag".');
+  }else if(ui.view==='komend'){
+    title='Komend';sub=gName;
+    const up=o.filter(t=>t.due>T).sort(sortT),by={};
+    up.forEach(t=>(by[t.due]??=[]).push(t));
+    html=Object.keys(by).sort().map(k=>{const d=pd(k);return sec(`${DAYS[d.getDay()][0].toUpperCase()+DAYS[d.getDay()].slice(1)} ${d.getDate()} ${MON[d.getMonth()]}`,by[k],'','',true)}).join('')+sec('Zonder datum',o.filter(t=>!t.due&&!t.parent).sort(sortT));
+    if(!html)html=emptyBox('Niets gepland','Taken met een datum na vandaag verschijnen hier, per dag.');
+  }else if(ui.view==='inbox'){
+    title='Inbox';sub='alles per groep en project · '+gName;
+    html=inboxTree(o);
+  }else if(ui.view==='alle'){
+    title='Alle taken';sub=gName;
+    const gs=ui.group==='alles'?GROUPS:GROUPS.filter(g=>g.id===ui.group);
+    html=gs.map(g=>{const arr=o.filter(t=>t.group===g.id&&!t.parent).sort(sortT);return ui.group==='alles'?sec(g.n,arr,'',`var(--${g.id})`):sec(g.n,arr)}).join('');
+    if(!html)html=emptyBox('Nog geen taken','Typ hierboven je eerste taak. Gebruik +werk, +prive of +stichting om de groep te kiezen.');
+  }else if(ui.view==='voltooid'){
+    title='Voltooid';sub=gName;
+    const d=Object.values(tasks).filter(t=>t.done&&inGroup(t)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+    html=sec('Afgerond',d.slice(0,200),'','',true);
+    if(d.length)act=`<button class="ghost warn" id="clearDone">Opruimen</button>`;
+    if(!html)html=emptyBox('Nog niets afgerond','Vink een taak af en hij verschijnt hier.');
+  }else{
+    const p=projects[ui.view.slice(2)];title=p.name;sub=GN[p.group]+' · klik op “+ subtaak” bij een taak om hem op te splitsen';
+    const arr=Object.values(tasks).filter(t=>!t.done&&t.project===p.id&&!t.parent).sort(sortT);
+    html=sec('Open',arr)+sec('Afgerond',Object.values(tasks).filter(t=>t.done&&t.project===p.id&&!t.parent));
+    if(!html)html=emptyBox('Leeg project','Voeg hierboven een taak toe. Daarna kun je er met “+ subtaak” subtaken onder zetten.');
+    act=`<button class="ghost warn" id="delP">Project verwijderen</button>`;
+  }
+  const hadF=document.activeElement?.id==='sfTitle';
+  $('title').textContent=title;$('sub').textContent=sub;$('list').innerHTML=html;$('act').innerHTML=act;
+  if(hadF)focusSub();
+  bindAct();renderQ();
+  if(cur&&$('dlg').classList.contains('on'))eSubs();
+  if(keepView)ui.view=keepView;
+}
+
+/* ---------- acties ---------- */
+function bindAct(){
+  const dp=$('delP');if(dp)dp.onclick=()=>{if(dp.dataset.s){const id=ui.view.slice(2);Object.values(tasks).filter(t=>t.project===id).forEach(t=>putTask({...t,project:''}));delProj(id);go('inbox')}else{dp.dataset.s=1;dp.textContent='Zeker? Taken gaan naar Inbox'}};
+  const bp=$('byPrio');if(bp)bp.onclick=()=>{const T=today();Object.values(tasks).filter(t=>t.dDay===T&&t.dOrder!=null).forEach(t=>putTask({...t,dOrder:null,dDay:''}))};
+  const cd=$('clearDone');if(cd)cd.onclick=()=>{if(cd.dataset.s){Object.values(tasks).filter(t=>t.done&&inGroup(t)).forEach(t=>delTask(t.id))}else{cd.dataset.s=1;cd.textContent='Zeker? Wist voltooide taken'}};
+}
+function go(v){
+  if(v.startsWith('p:')){const p=projects[v.slice(2)];if(p&&ui.group!=='alles'&&ui.group!==p.group)ui.group=p.group}
+  ui.view=v;subFor=null;saveUi();qReset(true);render();$('side').classList.remove('open')
+}
+$('groups').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;ui.group=b.dataset.g;if(ui.view.startsWith('p:')&&ui.group!=='alles'&&projects[ui.view.slice(2)]?.group!==ui.group)ui.view='vandaag';saveUi();qReset(false);render()};
+$('views').onclick=$('projects').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
+$('menuBtn').onclick=()=>$('side').classList.toggle('open');
+
+$('qInput').oninput=()=>{acUpdate();renderQ()};
+$('qInput').onclick=acUpdate;
+$('quick').onsubmit=e=>{
+  e.preventDefault();if($('ac').classList.contains('on')&&acItems.length)return;
+  const p=eff();if(!p.title)return;const id=uid();
+  if(p.newProj){const np={id:uid(),name:p.newProj,group:p.group};putProj(np);p.project=np.id}
+  putTask({id,title:p.title,due:p.due,prio:p.prio,group:p.group,project:p.project&&projects[p.project]?.group===p.group?p.project:'',parent:'',notes:'',done:false,created:Date.now()});
+  $('qInput').value='';acHide();qReset(true);renderQ();$('qInput').focus();
+  toast('Taak toegevoegd',()=>openSub(id),'+ Subtaken');
+};
+
+let undo=null,tt;
+function toast(msg,fn,label='Ongedaan maken'){$('tMsg').textContent=msg;$('tUndo').textContent=label;undo=fn;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),6000)}
+$('tUndo').onclick=()=>{$('toast').classList.remove('on');undo&&undo()};
+
+/* subtaak toevoegen onder een taak in de lijst; staat hij niet in beeld, dan via het bewerkvenster */
+function openSub(id){
+  subFor=id;subDraft={title:'',due:'',prio:4};col[id]=false;render();
+  if($('sfTitle'))focusSub();else{subFor=null;edit(id);$('esTitle').focus()}
+}
+function toggleDone(t){
+  if(t.done){putTask({...t,done:false,doneAt:null});return}
+  const now=Date.now(),ks=t.parent?[]:kids(t.id).filter(k=>!k.done),prev=[t,...ks].map(x=>({...x}));
+  putTask({...t,done:true,doneAt:now});ks.forEach(k=>putTask({...k,done:true,doneAt:now}));
+  toast(ks.length?`Taak en ${ks.length} subta${ks.length>1?'ken':'ak'} afgerond`:'Taak afgerond',()=>prev.forEach(putTask));
+}
+$('list').addEventListener('submit',e=>{
+  const f=e.target.closest('.subform');if(!f)return;e.preventDefault();
+  const p=tasks[f.dataset.sf],title=subDraft.title.trim();if(!p||!title)return;
+  subDraft={title:'',due:subDraft.due,prio:4};
+  putTask({id:uid(),title,due:$('sfDue').value,prio:+(f.querySelector('[data-sfp][aria-pressed=true]')?.dataset.sfp||4),group:p.group,project:p.project||'',parent:p.id,notes:'',done:false,created:Date.now()});
+  focusSub();
+});
+function saveOrder(ul){
+  const T=today();
+  [...ul.children].map(li=>li.querySelector('.task')?.dataset.id).forEach((id,i)=>{const t=tasks[id];if(t&&(t.dOrder!==i||t.dDay!==T))putTask({...t,dOrder:i,dDay:T})});
+}
+$('list').addEventListener('pointerdown',e=>{
+  const g=e.target.closest('[data-grip]');if(!g||e.button>0)return;
+  e.preventDefault();const li=g.closest('.item');
+  drag={li,ul:li.parentElement,start:[...li.parentElement.children].indexOf(li)};
+  li.classList.add('dragging');document.body.classList.add('drag');
+  try{g.setPointerCapture(e.pointerId)}catch(x){}
+});
+$('list').addEventListener('pointermove',e=>{
+  if(!drag)return;const{li,ul}=drag;let before=null;
+  for(const s of ul.children){if(s===li)continue;const r=s.getBoundingClientRect();if(e.clientY<r.top+r.height/2){before=s;break}}
+  if(before!==li.nextElementSibling&&before!==li)ul.insertBefore(li,before);
+  if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12);
+});
+function endDrag(){
+  if(!drag)return;const{li,ul,start}=drag;
+  li.classList.remove('dragging');document.body.classList.remove('drag');drag=null;
+  if([...ul.children].indexOf(li)!==start)saveOrder(ul);
+  if(pendR){pendR=false;render()}
+}
+$('list').addEventListener('pointerup',endDrag);$('list').addEventListener('pointercancel',endDrag);
+$('list').addEventListener('keydown',e=>{
+  const g=e.target.closest('[data-grip]');if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;
+  e.preventDefault();const li=g.closest('.item'),ul=li.parentElement,id=li.querySelector('.task').dataset.id;
+  if(e.key==='ArrowUp'&&li.previousElementSibling)ul.insertBefore(li,li.previousElementSibling);
+  else if(e.key==='ArrowDown'&&li.nextElementSibling)ul.insertBefore(li.nextElementSibling,li);else return;
+  saveOrder(ul);document.querySelector(`.task[data-id="${CSS.escape(id)}"] [data-grip]`)?.focus();
+});
+$('list').addEventListener('input',e=>{if(e.target.id==='sfTitle')subDraft.title=e.target.value;if(e.target.id==='sfDue')subDraft.due=e.target.value});
+$('list').onclick=e=>{
+  const sf=e.target.closest('.subform');
+  if(sf){
+    const pb=e.target.closest('[data-sfp]');
+    if(pb){subDraft.prio=+pb.dataset.sfp;sf.querySelectorAll('[data-sfp]').forEach(b=>b.setAttribute('aria-pressed',b===pb));$('sfTitle').focus()}
+    if(e.target.closest('[data-sfx]')){subFor=null;render()}
+    return;
+  }
+  if(e.target.closest('[data-grip]'))return;
+  const tg=e.target.closest('[data-tog]');if(tg){const k=tg.dataset.tog;col[k]=!col[k];try{localStorage.setItem('klaar-col',JSON.stringify(col))}catch(x){}render();return}
+  const op=e.target.closest('[data-open]');if(op){go(op.dataset.open);return}
+  const ap=e.target.closest('[data-addp]');if(ap){const p=projects[ap.dataset.addp];if(p){$('qInput').value='';qs.project=p.id;qs.group=p.group;renderQ();$('quick').scrollIntoView({behavior:'smooth',block:'center'});$('qInput').focus()}return}
+  const li=e.target.closest('.task');if(!li)return;const t=tasks[li.dataset.id];if(!t)return;
+  if(e.target.closest('[data-chk]'))toggleDone(t);
+  else if(e.target.closest('[data-car]')){col[t.id]=!col[t.id];try{localStorage.setItem('klaar-col',JSON.stringify(col))}catch(x){}render()}
+  else if(e.target.closest('[data-sub]'))openSub(t.id);
+  else edit(t.id);
+};
+
+/* projecten */
+$('addP').onclick=()=>{$('newP').classList.toggle('on');$('pName').focus()};
+$('newP').onsubmit=e=>{e.preventDefault();const n=$('pName').value.trim();if(!n)return;const g=ui.group==='alles'?$('pGroup').value:ui.group;const p={id:uid(),name:n,group:g};putProj(p);$('pName').value='';$('newP').classList.remove('on');go('p:'+p.id)};
+
+/* bewerken */
+let cur=null,ePrio=4;
+function projOpts(g,sel){return `<option value="">Inbox (geen project)</option>`+Object.values(projects).filter(p=>p.group===g).map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(p.name)}</option>`).join('')}
+function prioBtns(){$('ePrio').innerHTML=[0,1,2,3,4].map(n=>`<button type="button" data-p="${n}" style="--pc:${PRIO[n]}" aria-pressed="${n===ePrio}">${PL(n)}</button>`).join('')}
+function eSubs(){
+  const t=tasks[cur];if(!t)return;
+  $('eParent').innerHTML=t.parent&&tasks[t.parent]?`<button type="button" class="mini" data-par="${esc(t.parent)}">↑ Subtaak van: ${esc(tasks[t.parent].title)}</button>`:'';
+  $('eSubs').style.display=t.parent?'none':'';
+  if(t.parent)return;
+  const ks=kids(t.id);$('eSubN').textContent=ks.length?`${ks.filter(k=>k.done).length}/${ks.length} klaar`:'';
+  $('eSubList').innerHTML=ks.map(k=>{const d=k.due?dateLabel(k.due):null;return `<li class="${k.done?'done':''}" data-sid="${esc(k.id)}"><button type="button" class="chk" data-schk style="--pc:${PRIO[k.prio]||PRIO[4]}" aria-label="${k.done?'Heropenen':'Afvinken'}">✓</button><span class="st">${k.prio===0?FROG:''}${esc(k.title)}</span>${d?`<span class="d ${k.done?'':d[1]}">${esc(d[0])}</span>`:''}</li>`}).join('');
+}
+function edit(id){
+  const t=tasks[id];if(!t)return;cur=id;ePrio=t.prio??4;
+  $('eTitle').value=t.title;$('eNotes').value=t.notes||'';$('eDue').value=t.due||'';
+  $('eGroup').innerHTML=GROUPS.map(g=>`<option value="${g.id}"${g.id===t.group?' selected':''}>${g.n}</option>`).join('');
+  $('eProj').innerHTML=projOpts(t.group,t.project);prioBtns();
+  $('eGroup').disabled=$('eProj').disabled=!!t.parent;
+  $('esTitle').value='';$('esDue').value='';$('esPrio').value='4';
+  $('eDel').textContent='Verwijderen';delete $('eDel').dataset.s;
+  eSubs();$('dlg').classList.add('on');$('eTitle').focus();
+}
+function saveE(){
+  const t=tasks[cur];if(!t)return;
+  const n={...t,title:$('eTitle').value.trim()||t.title,notes:$('eNotes').value,due:$('eDue').value,prio:ePrio};
+  if(!t.parent){n.group=$('eGroup').value;n.project=$('eProj').value}
+  putTask(n);
+  if(!t.parent&&(n.group!==t.group||n.project!==t.project))kids(t.id).forEach(k=>putTask({...k,group:n.group,project:n.project}));
+}
+function addSub(){
+  const p=tasks[cur],title=$('esTitle').value.trim();if(!p||!title)return;
+  putTask({id:uid(),title,due:$('esDue').value,prio:+$('esPrio').value,group:$('eGroup').value,project:$('eProj').value,parent:p.id,notes:'',done:false,created:Date.now()});
+  $('esTitle').value='';$('esPrio').value='4';$('esTitle').focus();
+}
+const closeE=()=>{$('dlg').classList.remove('on');cur=null};
+$('eGroup').onchange=()=>$('eProj').innerHTML=projOpts($('eGroup').value,'');
+$('ePrio').onclick=e=>{const b=e.target.closest('[data-p]');if(b){ePrio=+b.dataset.p;prioBtns()}};
+$('eCancel').onclick=closeE;
+$('dlg').onclick=e=>{if(e.target===$('dlg'))closeE()};
+$('eForm').onsubmit=e=>{e.preventDefault();saveE();closeE()};
+$('esAdd').onclick=addSub;
+$('esTitle').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addSub()}};
+$('eSubList').onclick=e=>{const li=e.target.closest('[data-sid]');if(!li)return;const k=tasks[li.dataset.sid];if(!k)return;
+  if(e.target.closest('[data-schk]'))putTask({...k,done:!k.done,doneAt:k.done?null:Date.now()});
+  else{saveE();edit(k.id)}};
+$('eParent').onclick=e=>{const b=e.target.closest('[data-par]');if(b){saveE();edit(b.dataset.par)}};
+$('eDel').onclick=()=>{const b=$('eDel');if(!b.dataset.s){b.dataset.s=1;b.textContent=kids(cur).length?'Zeker? Ook subtaken':'Zeker?';return}
+  const gone=[tasks[cur],...kids(cur)].map(x=>({...x}));gone.forEach(x=>delTask(x.id));closeE();toast('Taak verwijderd',()=>gone.forEach(putTask))};
+
+/* ---------- exporteren / importeren ---------- */
+let dMode='exp';
+function dOpen(m){dMode=m;$('dDlg').classList.add('on');
+  if(m==='exp'){$('dTitle').textContent='Gegevens exporteren';$('dText').textContent='Al je taken en projecten als tekst. Kopieer dit en plak het in een andere versie van Go fix via Importeren.';$('dArea').value=JSON.stringify({tasks,projects});$('dGo').textContent='Kopiëren';$('dArea').select()}
+  else{$('dTitle').textContent='Gegevens importeren';$('dText').textContent='Plak hier de geëxporteerde tekst. Bestaande taken blijven staan; taken met dezelfde id worden bijgewerkt.';$('dArea').value='';$('dGo').textContent='Importeren';$('dArea').focus()}}
+const dClose=()=>$('dDlg').classList.remove('on');
+$('expB').onclick=()=>dOpen('exp');$('impB').onclick=()=>dOpen('imp');$('dClose').onclick=dClose;
+$('dDlg').onclick=e=>{if(e.target===$('dDlg'))dClose()};
+$('dForm').onsubmit=async e=>{e.preventDefault();
+  if(dMode==='exp'){try{await navigator.clipboard.writeText($('dArea').value);toast('Gekopieerd naar klembord',null,'OK')}catch(x){$('dArea').select();toast('Selecteer de tekst en kopieer handmatig',null,'OK')}return}
+  let d;try{d=JSON.parse($('dArea').value)}catch(x){$('dText').textContent='Dit is geen geldige export. Plak de volledige tekst.';return}
+  const ps=Object.values(d.projects||{}),ts=Object.values(d.tasks||{});
+  ps.forEach(p=>p&&p.id&&putProj(p));ts.forEach(t=>t&&t.id&&putTask(t));
+  dClose();toast(`${ts.length} taken en ${ps.length} projecten geïmporteerd`,null,'OK')};
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){dClose();if(subFor&&!$('dlg').classList.contains('on')){subFor=null;render()}closeE();$('side').classList.remove('open')}
+  if(e.key==='q'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('dlg').classList.contains('on')){e.preventDefault();$('qInput').focus()}
+});
+
+if(0)addEventListener('claude:export',e=>e.detail.setRows('#list',Object.values(tasks).filter(inGroup).sort(sortT).map(t=>({Taak:t.title,Hoofdtaak:tasks[t.parent]?.title||'',Groep:GN[t.group]||'',Project:projects[t.project]?.name||'',Datum:t.due||'',Prioriteit:t.prio===0?'Kikker':'P'+t.prio,Status:t.done?'Afgerond':'Open',Notities:t.notes||''}))));
+
+qReset();render();boot();
+}
+</script>
+</body>
+</html>
